@@ -17,12 +17,23 @@ const image = new URL('/brand/symbol.webp', Astro.site);
 <html lang="zh-CN">
 	<head>
 		<meta charset="utf-8" />
+		<script is:inline>
+			(function () {
+				try {
+					var stored = localStorage.getItem('xwarp-theme');
+					var dark = stored
+						? stored === 'dark'
+						: window.matchMedia('(prefers-color-scheme: dark)').matches;
+					document.documentElement.classList.toggle('dark', dark);
+				} catch (e) {}
+			})();
+		</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<meta name="theme-color" content="#ffffff" />
+		<meta name="theme-color" content="#e5e5e5" />
 		<link rel="icon" href="/favicon.png" type="image/png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta property="og:locale" content="zh_CN" />
@@ -36,10 +47,21 @@ const image = new URL('/brand/symbol.webp', Astro.site);
 	</head>
 	<body>
 		<a class="skip" href="#main">跳到主要内容</a>
-		<Header />
-		<main id="main">
-			<slot />
-		</main>
+		<div class="shell">
+			<Header />
+			<main id="main">
+				<slot />
+			</main>
+		</div>
 		<Footer />
+		<script is:inline>
+			document.querySelector('[data-theme-toggle]')?.addEventListener('click', function () {
+				var next = !document.documentElement.classList.contains('dark');
+				document.documentElement.classList.toggle('dark', next);
+				try {
+					localStorage.setItem('xwarp-theme', next ? 'dark' : 'light');
+				} catch (e) {}
+			});
+		</script>
 	</body>
 </html>

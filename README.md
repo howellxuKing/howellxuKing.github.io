@@ -63,6 +63,19 @@ links:
 
 原始标志在 `brand/`。页面使用 `public/brand/` 里裁好的图。
 
+## 调整外观
+
+整站共用 `src/styles/global.css`。首页、项目页、关于区块和 404 都读同一套变量，改一处，子页面一起变。
+
+布局参照 ScrewFast 的产品站：灰底、悬浮圆角导航、大标题、圆角阴影卡片、实心按钮。按钮颜色是 Xwarp 红，不是模板里的橙色。
+
+- `--accent`：按钮和状态点的红色
+- `--canvas` / `--canvas-2`：页面底和页脚
+- `--surface`：卡片
+- `--radius` / `--radius-lg`：圆角
+
+导航上的圆形按钮切换深色。选择记在浏览器的 `xwarp-theme` 里；没选过时跟随系统。深色规则写在文件里的 `html.dark`。
+
 ## 预览和部署
 
 本地先看 `npm run dev`。要看和线上一致的结果，运行 `npm run build`，再运行 `npm run preview`。

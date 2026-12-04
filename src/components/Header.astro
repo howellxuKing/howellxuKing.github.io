@@ -2,22 +2,33 @@
 import Wordmark from './Wordmark.astro';
 ---
 
-<header class="site-header">
-	<div class="wrap header-inner">
+<header class="nav-slot">
+	<nav class="nav-pill" aria-label="主导航">
 		<Wordmark />
-		<nav class="primary-nav" aria-label="主导航">
+		<div class="primary-nav">
 			<a href="/#projects">项目</a>
 			<a href="/#about">关于</a>
-		</nav>
-		<a
-			class="header-client"
-			href="https://github.com/howellxuKing/xwarp-client/releases/latest"
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			AI 专线客户端
-			<span aria-hidden="true">↗</span>
-			<span class="sr-only">（在新标签页打开）</span>
-		</a>
-	</div>
+		</div>
+		<div class="nav-actions">
+			<button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色和浅色">
+				<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+					<path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"></path>
+				</svg>
+				<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+					<circle cx="12" cy="12" r="4"></circle>
+					<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+				</svg>
+			</button>
+			<a
+				class="btn btn-primary"
+				href="https://github.com/howellxuKing/xwarp-client/releases/latest"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				AI 专线客户端
+				<span aria-hidden="true">↗</span>
+				<span class="sr-only">（在新标签页打开）</span>
+			</a>
+		</div>
+	</nav>
 </header>

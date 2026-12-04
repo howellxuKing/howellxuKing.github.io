@@ -5,19 +5,51 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-	<div class="wrap footer-inner">
-		<Wordmark />
-		<nav aria-label="页脚">
-			<a
-				href="https://github.com/howellxuKing/xwarp-client/releases/latest"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				AI 专线客户端
-			</a>
-			<a href="/install.sh">install.sh</a>
-			<a href="https://github.com/howellxuKing" target="_blank" rel="noopener noreferrer">GitHub</a>
-		</nav>
-		<p>© {year} Xwarp</p>
+	<div class="footer-grid">
+		<div class="footer-top">
+			<Wordmark />
+			<div class="footer-links">
+				<div>
+					<h2>项目</h2>
+					<ul>
+						<li><a href="/#projects">全部项目</a></li>
+						<li><a href="/projects/xwarp-panel/">xwarp 面板</a></li>
+						<li><a href="/projects/ecommerce-terminal/">电商自动终端</a></li>
+						<li><a href="/projects/xwarp-game/">xwarp game</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>入口</h2>
+					<ul>
+						<li><a href="/#about">关于 Xwarp</a></li>
+						<li>
+							<a href="https://aba.xwarp.cc" target="_blank" rel="noopener noreferrer">面板产品介绍</a>
+						</li>
+						<li>
+							<a
+								href="https://github.com/howellxuKing/xwarp-client/releases/latest"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								AI 专线客户端
+							</a>
+						</li>
+					</ul>
+				</div>
+				<div>
+					<h2>站点</h2>
+					<ul>
+						<li><a href="/install.sh">install.sh</a></li>
+						<li>
+							<a href="https://github.com/howellxuKing" target="_blank" rel="noopener noreferrer">GitHub</a>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</div>
+		<div class="footer-bottom">
+			<p>© {year} Xwarp</p>
+			<p>xwarp.cc</p>
+		</div>
 	</div>
 </footer>

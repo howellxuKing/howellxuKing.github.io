@@ -14,7 +14,6 @@ const projects = await loadProjects();
 	description="查看 Xwarp 的项目：开源面板与 Windows 客户端、已在使用的电商自动终端，以及筹备中的游戏。"
 >
 	<section class="hero">
-		<div class="wrap hero-grid">
 			<div class="hero-copy">
 				<p class="eyebrow">项目展示</p>
 				<h1>正在做的项目，<br />都放在这里。</h1>
@@ -22,9 +21,12 @@ const projects = await loadProjects();
 					xwarp 面板已经公开，可以看产品介绍、源码和 Windows 上的「XWarp AI 专线」客户端。电商自动终端已在使用，并在持续开发，暂时没有公开下载。xwarp
 					game 还在筹备。
 				</p>
-				<a class="jump" href="#projects">查看项目</a>
+				<div class="hero-actions">
+					<a class="btn btn-primary" href="#projects">查看项目 <span aria-hidden="true">→</span></a>
+					<a class="btn btn-secondary" href="#about">关于 Xwarp</a>
+				</div>
 			</div>
-			<div class="hero-art">
+			<div class="hero-frame">
 				<img
 					src="/brand/symbol.webp"
 					width="840"
@@ -33,11 +35,9 @@ const projects = await loadProjects();
 					fetchpriority="high"
 				/>
 			</div>
-		</div>
 	</section>
 
 	<section class="project-list" id="projects" aria-labelledby="projects-heading">
-		<div class="wrap">
 			<div class="section-head">
 				<h2 id="projects-heading">项目</h2>
 				<p>按现在的进度排列。</p>
@@ -95,11 +95,9 @@ const projects = await loadProjects();
 					)
 				}
 			</div>
-		</div>
 	</section>
 
 	<section class="about" id="about" aria-labelledby="about-heading">
-		<div class="wrap about-grid">
 			<div>
 				<h2 id="about-heading">关于 Xwarp</h2>
 				<p>
@@ -107,7 +105,8 @@ const projects = await loadProjects();
 				</p>
 				<p>标志的五个方向分别是 X、W、A、R、P。XW 是作者名字的缩写。</p>
 			</div>
-			<img src="/brand/symbol.webp" width="840" height="683" alt="" />
-		</div>
+			<div class="about-frame">
+				<img src="/brand/symbol.webp" width="840" height="683" alt="" />
+			</div>
 	</section>
 </Base>
