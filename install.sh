@@ -46,6 +46,7 @@ fi
 # 4. 下载并安装官方原生 Hysteria 2 二进制核心
 echo -e "${YELLOW}[3/6] 安装 Hysteria 2 原生协议核心...${RESET}"
 mkdir -p /etc/xwarp /usr/local/bin
+chmod 700 /etc/xwarp
 
 ARCH=$(uname -m)
 case "$ARCH" in
@@ -61,15 +62,20 @@ fi
 echo -e "${GREEN}✓ 核心版本: ${HY2_VER} (${HY2_ARCH})${RESET}"
 
 curl -Lo /usr/local/bin/xwarp-core "https://github.com/apernet/hysteria/releases/download/${HY2_VER}/hysteria-linux-${HY2_ARCH}"
-chmod +x /usr/local/bin/xwarp-core
+chmod 755 /usr/local/bin/xwarp-core
 
 # 5. 生成 100 年免维护自签名证书 (伪装成 gateway.icloud.com)
 echo -e "${YELLOW}[4/6] 生成本地自签名加密证书...${RESET}"
-openssl req -x509 -nodes -newkey ec:<(openssl ecparam -name prime256v1) \
-  -keyout /etc/xwarp/server.key \
-  -out /etc/xwarp/server.crt \
-  -days 36500 \
-  -subj "/CN=gateway.icloud.com" &>/dev/null
+(
+  umask 077
+  openssl req -x509 -nodes -newkey ec:<(openssl ecparam -name prime256v1) \
+    -keyout /etc/xwarp/server.key \
+    -out /etc/xwarp/server.crt \
+    -days 36500 \
+    -subj "/CN=gateway.icloud.com" &>/dev/null
+)
+chmod 600 /etc/xwarp/server.key
+chmod 644 /etc/xwarp/server.crt
 echo -e "${GREEN}✓ 自签名证书生成完毕 (有效期 100 年)${RESET}"
 
 # 6. 生成高强度密码与端口
@@ -78,35 +84,43 @@ AUTH_PASS=$(openssl rand -base64 16 | tr -dc 'a-zA-Z0-9' | head -c 16)
 OBFS_PASS=$(openssl rand -base64 16 | tr -dc 'a-zA-Z0-9' | head -c 16)
 
 # 7. 写入 AI 白名单 ACL 规则 (防止被滥用于其他流量)
+# Hysteria 旧版 ACL 的域名后缀写法是 suffix:，不是 domain-suffix:。
+# suffix:example.com 匹配该域名及其全部子域名；domain-suffix: 不会命中，
+# 流量会落到文件末尾的 reject(all)。不要改成 direct(all)。
+# https://v2.hysteria.network/docs/advanced/ACL/
 cat > /etc/xwarp/ai_whitelist.acl << 'EOF'
 # ==================== XWarp AI 专属白名单 ====================
+# Hysteria legacy ACL: suffix: matches the domain and all subdomains.
 # 允许主流国外 AI 域名
-direct(domain-suffix:openai.com)
-direct(domain-suffix:chatgpt.com)
-direct(domain-suffix:oaistatic.com)
-direct(domain-suffix:oaiusercontent.com)
-direct(domain-suffix:anthropic.com)
-direct(domain-suffix:claude.ai)
-direct(domain-suffix:meta.ai)
-direct(domain-suffix:perplexity.ai)
-direct(domain-suffix:deepseek.com)
-direct(domain-suffix:groq.com)
-direct(domain-suffix:midjourney.com)
-direct(domain-suffix:suno.com)
-direct(domain-suffix:suno.ai)
-direct(domain-suffix:cohere.com)
-direct(domain-suffix:mistral.ai)
-direct(domain-suffix:x.ai)
-direct(domain-suffix:grok.com)
-direct(domain-suffix:huggingface.co)
-direct(domain-suffix:cursor.com)
-direct(domain-suffix:cursor.sh)
+direct(suffix:openai.com)
+direct(suffix:chatgpt.com)
+direct(suffix:oaistatic.com)
+direct(suffix:oaiusercontent.com)
+direct(suffix:anthropic.com)
+direct(suffix:claude.ai)
+direct(suffix:meta.ai)
+direct(suffix:perplexity.ai)
+direct(suffix:deepseek.com)
+direct(suffix:groq.com)
+direct(suffix:midjourney.com)
+direct(suffix:suno.com)
+direct(suffix:suno.ai)
+direct(suffix:cohere.com)
+direct(suffix:mistral.ai)
+direct(suffix:x.ai)
+direct(suffix:grok.com)
+direct(suffix:huggingface.co)
+direct(suffix:cursor.com)
+direct(suffix:cursor.sh)
 # 其余非 AI 流量全部阻断 (杜绝违规风险)
 reject(all)
 EOF
+chmod 644 /etc/xwarp/ai_whitelist.acl
 
 # 8. 写入 Hysteria 2 配置文件
 echo -e "${YELLOW}[5/6] 写入服务运行配置...${RESET}"
+(
+umask 077
 cat > /etc/xwarp/config.yaml << EOF
 listen: :${LISTEN_PORT}
 
@@ -136,6 +150,8 @@ bandwidth:
   up: 100 mbps
   down: 500 mbps
 EOF
+)
+chmod 600 /etc/xwarp/config.yaml
 
 # 9. 注册系统 Systemd 开机自启服务
 cat > /etc/systemd/system/xwarp-hy2.service << 'EOF'
@@ -156,7 +172,18 @@ EOF
 
 systemctl daemon-reload
 systemctl enable xwarp-hy2 &>/dev/null
-systemctl restart xwarp-hy2
+if ! systemctl restart xwarp-hy2; then
+    echo -e "${RED}[错误] xwarp-hy2 启动失败。最近日志：${RESET}"
+    journalctl -u xwarp-hy2 -n 40 --no-pager || true
+    exit 1
+fi
+sleep 2
+if ! systemctl is-active --quiet xwarp-hy2; then
+    echo -e "${RED}[错误] xwarp-hy2 未能保持运行。最近日志：${RESET}"
+    journalctl -u xwarp-hy2 -n 40 --no-pager || true
+    exit 1
+fi
+echo -e "${GREEN}✓ xwarp-hy2 服务已启动${RESET}"
 
 # 10. 放行防火墙端口 (UDP)
 if command -v ufw &>/dev/null && ufw status | grep -q "active"; then
@@ -170,7 +197,9 @@ fi
 RAW_URI="hy2://${AUTH_PASS}@${SERVER_IP}:${LISTEN_PORT}/?insecure=1&sni=gateway.icloud.com&obfs=salamander&obfs-password=${OBFS_PASS}#XWarp-AI"
 XWARP_KEY="XWARP://$(echo -n "$RAW_URI" | base64 -w 0)"
 
-# 12. 保存配置备份到本地
+# 12. 保存配置备份到本地（含认证信息，仅 root 可读）
+(
+umask 077
 cat > /etc/xwarp/client_info.txt << EOF
 ==================== XWarp 客户节点信息 ====================
 服务器 IP: ${SERVER_IP}
@@ -187,6 +216,8 @@ XWarp 专属激活 KEY:
 ${XWARP_KEY}
 ============================================================
 EOF
+)
+chmod 600 /etc/xwarp/client_info.txt
 
 # 13. 打印精美发货卡片
 echo ""
@@ -196,6 +227,7 @@ echo -e "${GREEN}${BOLD}========================================================
 echo -e " 协议模式: ${CYAN}Hysteria 2 (UDP 高速混淆 + 纯IP自签名)${RESET}"
 echo -e " 分流策略: ${CYAN}仅限国外主流 AI (ChatGPT / Claude 等)，其余全拦截${RESET}"
 echo -e " 节点备份: ${CYAN}/etc/xwarp/client_info.txt${RESET}"
+echo -e " 云防火墙: ${YELLOW}请在云厂商安全组放行 UDP ${LISTEN_PORT}。本机 ufw/firewalld 放行不能代替安全组，未放行时客户端无法连接。${RESET}"
 echo ""
 echo -e "${BOLD}------------------ 【直接发给客户的激活码】 ------------------${RESET}"
 echo -e "${YELLOW}${BOLD}${XWARP_KEY}${RESET}"
