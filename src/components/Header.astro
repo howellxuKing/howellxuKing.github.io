@@ -1,0 +1,23 @@
+---
+import Wordmark from './Wordmark.astro';
+---
+
+<header class="site-header">
+	<div class="wrap header-inner">
+		<Wordmark />
+		<nav class="primary-nav" aria-label="主导航">
+			<a href="/#projects">项目</a>
+			<a href="/#about">关于</a>
+		</nav>
+		<a
+			class="header-client"
+			href="https://github.com/howellxuKing/xwarp-client/releases/latest"
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			AI 专线客户端
+			<span aria-hidden="true">↗</span>
+			<span class="sr-only">（在新标签页打开）</span>
+		</a>
+	</div>
+</header>

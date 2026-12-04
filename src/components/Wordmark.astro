@@ -1,0 +1,11 @@
+---
+interface Props {
+	href?: string;
+}
+
+const { href = '/' } = Astro.props;
+---
+
+<a class="wordmark" href={href} aria-label="Xwarp 首页">
+	<img src="/brand/wordmark.webp" alt="" width="800" height="145" />
+</a>

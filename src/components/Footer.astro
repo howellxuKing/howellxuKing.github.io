@@ -1,0 +1,23 @@
+---
+import Wordmark from './Wordmark.astro';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+	<div class="wrap footer-inner">
+		<Wordmark />
+		<nav aria-label="页脚">
+			<a
+				href="https://github.com/howellxuKing/xwarp-client/releases/latest"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				AI 专线客户端
+			</a>
+			<a href="/install.sh">install.sh</a>
+			<a href="https://github.com/howellxuKing" target="_blank" rel="noopener noreferrer">GitHub</a>
+		</nav>
+		<p>© {year} Xwarp</p>
+	</div>
+</footer>
