@@ -63,19 +63,9 @@ links:
 
 原始标志在 `brand/`。页面使用 `public/brand/` 里裁好的图。
 
-## 调整外观
+## 外观
 
-正式站是深色的 **A · 运行日志**。另外两套完整页面只供对照，不会当成另一套文案：
-
-| 样式 | 地址 |
-| --- | --- |
-| A 运行日志 | `/`，也可打开 `/preview/runlog/` |
-| B 赛博 | `/preview/cyber/` |
-| C 开发者工具 | `/preview/pulsar/` |
-
-每套都有首页、关于、三个项目页和一张预览用的 404（`/preview/<样式>/missing/`）。预览页顶上有一条「样式预览」切换条。
-
-颜色和圆角在 `src/styles/global.css`。`[data-style="runlog"]`、`cyber`、`pulsar` 各有一组变量。`--accent` 是 Xwarp 红。
+正式站是深色指挥台。首页、AUTO、CLIENT、GAME、STOCK、关于和 404 共用同一套导航。背景线条由 `src/scripts/flow.ts` 画出来，向画面中心流动。颜色在 `src/styles/global.css`，品牌红是 `--red`。GAME 页的筹备标记用金色，其余页面保持红色。
 
 ## 预览和部署
 

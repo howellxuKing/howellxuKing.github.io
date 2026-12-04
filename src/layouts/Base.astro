@@ -1,25 +1,25 @@
 ---
 import '../styles/global.css';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
-import PreviewBar from '../components/PreviewBar.astro';
-import type { StyleId } from '../lib/site';
 
 interface Props {
 	title: string;
 	description: string;
-	style?: StyleId;
-	preview?: boolean;
+	page: 'home' | 'auto' | 'client' | 'game' | 'stock' | 'about' | 'missing';
 }
 
-const { title, description, style = 'runlog', preview = false } = Astro.props;
-const root = preview ? `/preview/${style}` : '';
+const { title, description, page } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const image = new URL('/brand/mark.webp', Astro.site);
+const links = [
+	{ id: 'home', href: '/', label: '体系' },
+	{ id: 'auto', href: '/auto/', label: 'AUTO' },
+	{ id: 'client', href: '/client/', label: 'CLIENT' },
+	{ id: 'game', href: '/game/', label: 'GAME' },
+	{ id: 'stock', href: '/stock/', label: 'STOCK' },
+];
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-style={style}>
+<html lang="zh-CN">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,7 +27,7 @@ const image = new URL('/brand/mark.webp', Astro.site);
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<meta name="theme-color" content="#090a0d" />
+		<meta name="theme-color" content="#050506" />
 		<link rel="icon" href="/favicon.png" type="image/png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta property="og:locale" content="zh_CN" />
@@ -36,18 +36,37 @@ const image = new URL('/brand/mark.webp', Astro.site);
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
-		<meta property="og:image" content={image} />
-		<meta name="twitter:card" content="summary" />
+		<meta property="og:image" content={new URL('/brand/mark.webp', Astro.site)} />
 	</head>
-	<body>
+	<body class={`page-${page}`}>
+		<canvas id="flow" aria-hidden="true"></canvas>
 		<a class="skip" href="#main">跳到主要内容</a>
-		{preview && <PreviewBar style={style} />}
-		<div class="shell">
-			<Header root={root} />
-			<main id="main">
-				<slot />
-			</main>
-		</div>
-		<Footer root={root} />
+		<header class="topbar">
+			<a class="brand" href="/" aria-label="Xwarp 首页">
+				<img src="/brand/wordmark-dark.webp" alt="" width="800" height="135" />
+			</a>
+			<nav aria-label="体系">
+				{
+					links.map((link) => (
+						<a href={link.href} aria-current={page === link.id ? 'page' : undefined}>
+							{link.label}
+						</a>
+					))
+				}
+			</nav>
+			<p class="online"><span></span>SYSTEM ONLINE</p>
+		</header>
+		<main id="main">
+			<slot />
+		</main>
+		<footer class="colophon">
+			<a href="/about/">关于</a>
+			<a href="/install.sh">install.sh</a>
+			<a href="https://github.com/howellxuKing" target="_blank" rel="noopener noreferrer">GitHub</a>
+			<span>© {new Date().getFullYear()} Xwarp</span>
+		</footer>
+		<script>
+			import '../scripts/flow.ts';
+		</script>
 	</body>
 </html>

@@ -1,17 +1,41 @@
 ---
-import AboutMain from '../components/site/AboutMain.astro';
-import HomeMain from '../components/site/HomeMain.astro';
 import Base from '../layouts/Base.astro';
-import { loadProjects } from '../lib/projects';
-
-const projects = await loadProjects();
 ---
 
-<Base
-	title="Xwarp — 项目展示"
-	description="查看 Xwarp 的项目：开源面板与 Windows 客户端、已在使用的电商自动终端，以及筹备中的游戏。"
-	style="runlog"
->
-	<HomeMain style="runlog" projects={projects} />
-	<AboutMain />
+<Base title="Xwarp — 体系" description="一个人，指挥一整支 AI 团队。四条业务，一套体系。" page="home">
+	<section class="stage">
+		<div class="hero-copy">
+			<h1>一个人，指挥一整支 AI 团队</h1>
+			<p>四条业务，一套体系。</p>
+		</div>
+		<div class="constellation" id="system">
+			<a class="mod mod-auto" href="/auto/" data-ray>
+				<h2>电商全自动终端</h2>
+				<span class="domain">auto.xwarp.cc<small>计划域名，尚未开通</small></span>
+				<span class="pill tone-live"><i></i>使用中</span>
+			</a>
+			<a class="mod mod-client" href="/client/" data-ray>
+				<h2>Xwarp 面板</h2>
+				<span class="domain">client.xwarp.cc<small>计划域名，尚未开通</small></span>
+				<span class="pill tone-open"><i></i>公开使用</span>
+			</a>
+			<div class="core" data-core>
+				<img src="/brand/mark.webp" width="640" height="575" alt="Xwarp 标志" />
+			</div>
+			<a class="mod mod-game" href="/game/" data-ray>
+				<h2>AI 游戏终端</h2>
+				<span class="domain">game.xwarp.cc<small>计划域名，尚未开通</small></span>
+				<span class="domain">用 AI 做游戏并发布到各平台</span>
+				<span class="pill tone-hold"><i></i>筹备中</span>
+			</a>
+			<a class="mod mod-stock" href="/stock/" data-ray>
+				<h2>AI 大A 股市方案</h2>
+				<span class="domain">stock.xwarp.cc<small>计划域名，尚未开通</small></span>
+				<span class="pill tone-plan"><i></i>方案</span>
+			</a>
+		</div>
+		<div class="cta-row">
+			<a class="cta" href="#system">进入体系</a>
+		</div>
+	</section>
 </Base>

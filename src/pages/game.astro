@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+	title="AI 游戏终端 — Xwarp"
+	description="筹备中。用 AI 做游戏，并发布到各大平台。公开资料尚未放出。"
+	page="game"
+>
+	<section class="sheet">
+		<div class="split">
+			<div>
+				<div class="kicker">
+					<img class="mark-mini" src="/brand/mark.webp" alt="" />
+					<span>GAME</span>
+					<span class="pill tone-hold"><i></i>筹备中</span>
+				</div>
+				<h1>AI 游戏终端</h1>
+				<p class="lead">用 AI 做游戏，并发布到各大平台</p>
+				<span class="domain">game.xwarp.cc<small>计划域名，尚未开通</small></span>
+				<p class="hold-stamp">筹备中</p>
+				<p class="note">没有公开的作品名、试玩或商店页面。下面的平台只是方向，不是已经上线的商店链接。</p>
+				<div class="cta-row" style="justify-content: flex-start;">
+					<button class="cta-ghost" type="button" id="notify">预约通知</button>
+					<a class="cta" href="/">返回体系</a>
+				</div>
+			</div>
+			<div>
+				<div class="orbit" data-core>
+					<div class="pipe" aria-label="筹备流程">
+						<span>构思</span>
+						<span>生成</span>
+						<span>打磨</span>
+						<span>发布</span>
+					</div>
+					<img class="core" src="/brand/mark.webp" alt="" width="640" height="575" style="width: min(100%, 280px); filter: drop-shadow(0 0 16px rgba(224,177,90,.45));" />
+				</div>
+				<div class="platforms">
+					<div><b>Steam</b></div>
+					<div><b>移动端</b></div>
+					<div><b>主机</b></div>
+				</div>
+			</div>
+		</div>
+	</section>
+	<dialog id="notify-dialog">
+		<h2>预约通知</h2>
+		<p>筹备中。通知通道还没有开放，这里不会收集联系方式。</p>
+		<button class="cta" type="button" id="notify-close">知道了</button>
+	</dialog>
+	<script>
+		const open = document.querySelector('#notify');
+		const dialog = document.querySelector<HTMLDialogElement>('#notify-dialog');
+		const close = document.querySelector('#notify-close');
+		open?.addEventListener('click', () => dialog?.showModal());
+		close?.addEventListener('click', () => dialog?.close());
+	</script>
+</Base>

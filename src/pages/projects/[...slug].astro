@@ -1,23 +1,23 @@
 ---
-import ProjectMain from '../../components/site/ProjectMain.astro';
-import Base from '../../layouts/Base.astro';
-import { loadProjects, type Project } from '../../lib/projects';
+import Auto from '../auto.astro';
+import Client from '../client.astro';
+import Game from '../game.astro';
 
-interface Props {
-	project: Project;
-}
+const views = {
+	'ecommerce-terminal': Auto,
+	'xwarp-panel': Client,
+	'xwarp-game': Game,
+} as const;
 
-export async function getStaticPaths() {
-	const projects = await loadProjects();
-	return projects.map((project) => ({
-		params: { slug: project.id },
-		props: { project },
+export function getStaticPaths() {
+	return ['ecommerce-terminal', 'xwarp-panel', 'xwarp-game'].map((slug) => ({
+		params: { slug },
+		props: { slug },
 	}));
 }
 
-const { project } = Astro.props;
+const { slug } = Astro.props;
+const View = views[slug as keyof typeof views];
 ---
 
-<Base title={`${project.data.title} — Xwarp`} description={project.data.description}>
-	<ProjectMain project={project} />
-</Base>
+<View />
