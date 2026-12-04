@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import { styleIds, styleMeta } from '../../lib/site';
+---
+
+<Base title="样式预览 — Xwarp" description="三套深色样式对照。这是预览，不是正式导航。">
+	<section class="missing preview-index">
+		<p class="eyebrow">样式预览</p>
+		<h1>三套深色样式，同一套内容。</h1>
+		<p class="lede">用来对照截图。正式站目前用 A。内容、状态和链接在三套里相同。</p>
+		<ul class="preview-choices">
+			{
+				styleIds.map((id) => (
+					<li>
+						<a class="btn btn-primary" href={`/preview/${id}/`}>
+							{styleMeta[id].label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+</Base>

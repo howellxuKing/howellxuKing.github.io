@@ -1,0 +1,25 @@
+---
+import { styleIds, styleMeta, type StyleId } from '../lib/site';
+
+interface Props {
+	style: StyleId;
+}
+
+const { style } = Astro.props;
+const suffix = Astro.url.pathname.replace(/^\/preview\/(runlog|cyber|pulsar)/, '') || '/';
+const tail = suffix.startsWith('/') ? suffix : `/${suffix}`;
+---
+
+<div class="preview-bar">
+	<p>样式预览，用来对照，不是正式导航。</p>
+	<nav aria-label="切换样式预览">
+		{
+			styleIds.map((id) => (
+				<a href={`/preview/${id}${tail}`} aria-current={id === style ? 'true' : undefined}>
+					{styleMeta[id].label}
+				</a>
+			))
+		}
+		<a href={tail}>正式站（A）</a>
+	</nav>
+</div>

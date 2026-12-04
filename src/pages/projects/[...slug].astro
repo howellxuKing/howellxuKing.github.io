@@ -1,9 +1,5 @@
 ---
-import { render } from 'astro:content';
-import ExternalLinks from '../../components/ExternalLinks.astro';
-import ScreenshotPlaceholder from '../../components/ScreenshotPlaceholder.astro';
-import Status from '../../components/Status.astro';
-import Tags from '../../components/Tags.astro';
+import ProjectMain from '../../components/site/ProjectMain.astro';
 import Base from '../../layouts/Base.astro';
 import { loadProjects, type Project } from '../../lib/projects';
 
@@ -20,33 +16,8 @@ export async function getStaticPaths() {
 }
 
 const { project } = Astro.props;
-const { Content } = await render(project);
 ---
 
 <Base title={`${project.data.title} — Xwarp`} description={project.data.description}>
-	<article class="project">
-		<p class="back-row">
-			<a class="back" href="/#projects">全部项目</a>
-		</p>
-		<Status status={project.data.status} detail={project.data.statusDetail} />
-		<h1>{project.data.title}</h1>
-		<p class="lede">{project.data.description}</p>
-		<Tags tags={project.data.tags} />
-		<ExternalLinks links={project.data.links} />
-		{
-			project.data.cardNote && (
-				<p class="card-note">{project.data.cardNote}</p>
-			)
-		}
-		{
-			project.data.image ? (
-				<img class="project-image" src={project.data.image} alt={project.data.imageAlt ?? ''} />
-			) : (
-				project.data.screenshot === 'pending' && <ScreenshotPlaceholder />
-			)
-		}
-		<div class="prose">
-			<Content />
-		</div>
-	</article>
+	<ProjectMain project={project} />
 </Base>

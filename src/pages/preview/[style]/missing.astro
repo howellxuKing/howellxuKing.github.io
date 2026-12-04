@@ -1,0 +1,19 @@
+---
+import MissingMain from '../../../components/site/MissingMain.astro';
+import Base from '../../../layouts/Base.astro';
+import { styleIds, type StyleId } from '../../../lib/site';
+
+interface Props {
+	style: StyleId;
+}
+
+export async function getStaticPaths() {
+	return styleIds.map((style) => ({ params: { style }, props: { style } }));
+}
+
+const { style } = Astro.props;
+---
+
+<Base title="页面不存在 — Xwarp" description="这个地址没有对应的 Xwarp 页面。" style={style} preview>
+	<MissingMain root={`/preview/${style}`} />
+</Base>

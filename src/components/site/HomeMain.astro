@@ -1,0 +1,94 @@
+---
+import ExternalLinks from '../ExternalLinks.astro';
+import HeroAside from '../HeroAside.astro';
+import ScreenshotPlaceholder from '../ScreenshotPlaceholder.astro';
+import Status from '../Status.astro';
+import Tags from '../Tags.astro';
+import { sitePaths, type StyleId } from '../../lib/site';
+import type { Project } from '../../lib/projects';
+
+interface Props {
+	style: StyleId;
+	root?: string;
+	projects: Project[];
+}
+
+const { style, root = '', projects } = Astro.props;
+const paths = sitePaths(root);
+---
+
+<section class="hero">
+	<div class="hero-copy">
+		<p class="eyebrow">项目展示</p>
+		<h1>正在做的项目，<br />都放在这里。</h1>
+		<p class="lede">
+			xwarp 面板已经公开，可以看产品介绍、源码和 Windows 上的「XWarp AI 专线」客户端。电商自动终端已在使用，并在持续开发，暂时没有公开下载。xwarp
+			game 还在筹备。
+		</p>
+		<div class="hero-actions">
+			<a class="btn btn-primary" href={paths.projects}>查看项目 <span aria-hidden="true">→</span></a>
+			<a class="btn btn-secondary" href={paths.about}>关于 Xwarp</a>
+		</div>
+	</div>
+	<HeroAside style={style} />
+</section>
+
+<section class="project-list" id="projects" aria-labelledby="projects-heading">
+	<div class="section-head">
+		<h2 id="projects-heading">项目</h2>
+		<p>按现在的进度排列。</p>
+	</div>
+	<div class="stack">
+		{
+			projects.map((project) =>
+				project.data.featured ? (
+					<article class="feature">
+						<div>
+							<Status status={project.data.status} detail={project.data.statusDetail} />
+							<h3>
+								<a href={paths.project(project.id)}>{project.data.title}</a>
+							</h3>
+							<p>{project.data.description}</p>
+							<Tags tags={project.data.tags} />
+							<div class="feature-actions">
+								<ExternalLinks links={project.data.links} />
+								<a class="detail-link" href={paths.project(project.id)}>
+									项目说明
+									<span aria-hidden="true">→</span>
+								</a>
+							</div>
+						</div>
+						<img class="feature-mark" src="/brand/mark.webp" width="640" height="575" alt="" />
+					</article>
+				) : project.data.modest ? (
+					<a class="modest" href={paths.project(project.id)}>
+						<Status status={project.data.status} />
+						<span class="modest-title">{project.data.title}</span>
+						<span class="modest-copy">{project.data.description}</span>
+						<span class="more">
+							查看说明 <span aria-hidden="true">→</span>
+						</span>
+					</a>
+				) : (
+					<a class="project-card" href={paths.project(project.id)}>
+						<div class="project-card-copy">
+							<Status status={project.data.status} detail={project.data.statusDetail} />
+							<h3>{project.data.title}</h3>
+							<p>{project.data.description}</p>
+							<Tags tags={project.data.tags} />
+							{project.data.cardNote && <p class="card-note">{project.data.cardNote}</p>}
+							<span class="more">
+								查看说明 <span aria-hidden="true">→</span>
+							</span>
+						</div>
+						{project.data.image ? (
+							<img src={project.data.image} alt={project.data.imageAlt ?? ''} />
+						) : (
+							project.data.screenshot === 'pending' && <ScreenshotPlaceholder />
+						)}
+					</a>
+				),
+			)
+		}
+	</div>
+</section>

@@ -1,8 +1,6 @@
 ---
-import ExternalLinks from '../components/ExternalLinks.astro';
-import ScreenshotPlaceholder from '../components/ScreenshotPlaceholder.astro';
-import Status from '../components/Status.astro';
-import Tags from '../components/Tags.astro';
+import AboutMain from '../components/site/AboutMain.astro';
+import HomeMain from '../components/site/HomeMain.astro';
 import Base from '../layouts/Base.astro';
 import { loadProjects } from '../lib/projects';
 
@@ -12,101 +10,8 @@ const projects = await loadProjects();
 <Base
 	title="Xwarp — 项目展示"
 	description="查看 Xwarp 的项目：开源面板与 Windows 客户端、已在使用的电商自动终端，以及筹备中的游戏。"
+	style="runlog"
 >
-	<section class="hero">
-			<div class="hero-copy">
-				<p class="eyebrow">项目展示</p>
-				<h1>正在做的项目，<br />都放在这里。</h1>
-				<p class="lede">
-					xwarp 面板已经公开，可以看产品介绍、源码和 Windows 上的「XWarp AI 专线」客户端。电商自动终端已在使用，并在持续开发，暂时没有公开下载。xwarp
-					game 还在筹备。
-				</p>
-				<div class="hero-actions">
-					<a class="btn btn-primary" href="#projects">查看项目 <span aria-hidden="true">→</span></a>
-					<a class="btn btn-secondary" href="#about">关于 Xwarp</a>
-				</div>
-			</div>
-			<div class="hero-frame">
-				<img
-					src="/brand/symbol.webp"
-					width="840"
-					height="683"
-					alt="Xwarp 标志，由 X、W、A、R、P 组成"
-					fetchpriority="high"
-				/>
-			</div>
-	</section>
-
-	<section class="project-list" id="projects" aria-labelledby="projects-heading">
-			<div class="section-head">
-				<h2 id="projects-heading">项目</h2>
-				<p>按现在的进度排列。</p>
-			</div>
-			<div class="stack">
-				{
-					projects.map((project) =>
-						project.data.featured ? (
-							<article class="feature">
-								<div>
-									<Status status={project.data.status} detail={project.data.statusDetail} />
-									<h3>
-										<a href={`/projects/${project.id}/`}>{project.data.title}</a>
-									</h3>
-									<p>{project.data.description}</p>
-									<Tags tags={project.data.tags} />
-									<div class="feature-actions">
-										<ExternalLinks links={project.data.links} />
-										<a class="detail-link" href={`/projects/${project.id}/`}>
-											项目说明
-											<span aria-hidden="true">→</span>
-										</a>
-									</div>
-								</div>
-								<img class="feature-mark" src="/brand/mark.webp" width="640" height="575" alt="" />
-							</article>
-						) : project.data.modest ? (
-							<a class="modest" href={`/projects/${project.id}/`}>
-								<Status status={project.data.status} />
-								<span class="modest-title">{project.data.title}</span>
-								<span class="modest-copy">{project.data.description}</span>
-								<span class="more">
-									查看说明 <span aria-hidden="true">→</span>
-								</span>
-							</a>
-						) : (
-							<a class="project-card" href={`/projects/${project.id}/`}>
-								<div class="project-card-copy">
-									<Status status={project.data.status} detail={project.data.statusDetail} />
-									<h3>{project.data.title}</h3>
-									<p>{project.data.description}</p>
-									<Tags tags={project.data.tags} />
-									{project.data.cardNote && <p class="card-note">{project.data.cardNote}</p>}
-									<span class="more">
-										查看说明 <span aria-hidden="true">→</span>
-									</span>
-								</div>
-								{project.data.image ? (
-									<img src={project.data.image} alt={project.data.imageAlt ?? ''} />
-								) : (
-									project.data.screenshot === 'pending' && <ScreenshotPlaceholder />
-								)}
-							</a>
-						),
-					)
-				}
-			</div>
-	</section>
-
-	<section class="about" id="about" aria-labelledby="about-heading">
-			<div>
-				<h2 id="about-heading">关于 Xwarp</h2>
-				<p>
-					这个网站集中介绍 Xwarp 的项目。进度各不相同：有的已经公开使用，有的在实际业务里继续开发，有的仍在筹备。
-				</p>
-				<p>标志的五个方向分别是 X、W、A、R、P。XW 是作者名字的缩写。</p>
-			</div>
-			<div class="about-frame">
-				<img src="/brand/symbol.webp" width="840" height="683" alt="" />
-			</div>
-	</section>
+	<HomeMain style="runlog" projects={projects} />
+	<AboutMain />
 </Base>

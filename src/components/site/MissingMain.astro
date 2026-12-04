@@ -1,0 +1,17 @@
+---
+import { sitePaths } from '../../lib/site';
+
+interface Props {
+	root?: string;
+}
+
+const { root = '' } = Astro.props;
+const paths = sitePaths(root);
+---
+
+<section class="missing">
+	<p class="eyebrow">404</p>
+	<h1>这个页面不存在</h1>
+	<p class="lede">地址可能写错了，或者这个项目还没有放上来。</p>
+	<a class="btn btn-primary" href={paths.home}>回到项目首页</a>
+</section>

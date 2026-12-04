@@ -1,0 +1,40 @@
+---
+import { render } from 'astro:content';
+import ExternalLinks from '../ExternalLinks.astro';
+import ScreenshotPlaceholder from '../ScreenshotPlaceholder.astro';
+import Status from '../Status.astro';
+import Tags from '../Tags.astro';
+import { sitePaths } from '../../lib/site';
+import type { Project } from '../../lib/projects';
+
+interface Props {
+	project: Project;
+	root?: string;
+}
+
+const { project, root = '' } = Astro.props;
+const paths = sitePaths(root);
+const { Content } = await render(project);
+---
+
+<article class="project">
+	<p class="back-row">
+		<a class="back" href={paths.projects}>全部项目</a>
+	</p>
+	<Status status={project.data.status} detail={project.data.statusDetail} />
+	<h1>{project.data.title}</h1>
+	<p class="lede">{project.data.description}</p>
+	<Tags tags={project.data.tags} />
+	<ExternalLinks links={project.data.links} />
+	{project.data.cardNote && <p class="card-note">{project.data.cardNote}</p>}
+	{
+		project.data.image ? (
+			<img class="project-image" src={project.data.image} alt={project.data.imageAlt ?? ''} />
+		) : (
+			project.data.screenshot === 'pending' && <ScreenshotPlaceholder />
+		)
+	}
+	<div class="prose">
+		<Content />
+	</div>
+</article>

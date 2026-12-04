@@ -1,0 +1,34 @@
+---
+import AboutMain from '../../../components/site/AboutMain.astro';
+import HomeMain from '../../../components/site/HomeMain.astro';
+import Base from '../../../layouts/Base.astro';
+import { loadProjects } from '../../../lib/projects';
+import { isStyleId, styleIds, type StyleId } from '../../../lib/site';
+
+interface Props {
+	style: StyleId;
+}
+
+export async function getStaticPaths() {
+	return styleIds.map((style) => ({
+		params: { style },
+		props: { style },
+	}));
+}
+
+const { style } = Astro.props;
+if (!isStyleId(style)) {
+	throw new Error('Unknown preview style');
+}
+const projects = await loadProjects();
+---
+
+<Base
+	title="Xwarp — 项目展示"
+	description="查看 Xwarp 的项目：开源面板与 Windows 客户端、已在使用的电商自动终端，以及筹备中的游戏。"
+	style={style}
+	preview
+>
+	<HomeMain style={style} root={`/preview/${style}`} projects={projects} />
+	<AboutMain />
+</Base>

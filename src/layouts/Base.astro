@@ -2,38 +2,32 @@
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import PreviewBar from '../components/PreviewBar.astro';
+import type { StyleId } from '../lib/site';
 
 interface Props {
 	title: string;
 	description: string;
+	style?: StyleId;
+	preview?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, style = 'runlog', preview = false } = Astro.props;
+const root = preview ? `/preview/${style}` : '';
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const image = new URL('/brand/symbol.webp', Astro.site);
+const image = new URL('/brand/mark.webp', Astro.site);
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-style={style}>
 	<head>
 		<meta charset="utf-8" />
-		<script is:inline>
-			(function () {
-				try {
-					var stored = localStorage.getItem('xwarp-theme');
-					var dark = stored
-						? stored === 'dark'
-						: window.matchMedia('(prefers-color-scheme: dark)').matches;
-					document.documentElement.classList.toggle('dark', dark);
-				} catch (e) {}
-			})();
-		</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<meta name="theme-color" content="#e5e5e5" />
+		<meta name="theme-color" content="#090a0d" />
 		<link rel="icon" href="/favicon.png" type="image/png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta property="og:locale" content="zh_CN" />
@@ -47,21 +41,13 @@ const image = new URL('/brand/symbol.webp', Astro.site);
 	</head>
 	<body>
 		<a class="skip" href="#main">跳到主要内容</a>
+		{preview && <PreviewBar style={style} />}
 		<div class="shell">
-			<Header />
+			<Header root={root} />
 			<main id="main">
 				<slot />
 			</main>
 		</div>
-		<Footer />
-		<script is:inline>
-			document.querySelector('[data-theme-toggle]')?.addEventListener('click', function () {
-				var next = !document.documentElement.classList.contains('dark');
-				document.documentElement.classList.toggle('dark', next);
-				try {
-					localStorage.setItem('xwarp-theme', next ? 'dark' : 'light');
-				} catch (e) {}
-			});
-		</script>
+		<Footer root={root} />
 	</body>
 </html>

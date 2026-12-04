@@ -65,16 +65,17 @@ links:
 
 ## 调整外观
 
-整站共用 `src/styles/global.css`。首页、项目页、关于区块和 404 都读同一套变量，改一处，子页面一起变。
+正式站是深色的 **A · 运行日志**。另外两套完整页面只供对照，不会当成另一套文案：
 
-布局参照 ScrewFast 的产品站：灰底、悬浮圆角导航、大标题、圆角阴影卡片、实心按钮。按钮颜色是 Xwarp 红，不是模板里的橙色。
+| 样式 | 地址 |
+| --- | --- |
+| A 运行日志 | `/`，也可打开 `/preview/runlog/` |
+| B 赛博 | `/preview/cyber/` |
+| C 开发者工具 | `/preview/pulsar/` |
 
-- `--accent`：按钮和状态点的红色
-- `--canvas` / `--canvas-2`：页面底和页脚
-- `--surface`：卡片
-- `--radius` / `--radius-lg`：圆角
+每套都有首页、关于、三个项目页和一张预览用的 404（`/preview/<样式>/missing/`）。预览页顶上有一条「样式预览」切换条。
 
-导航上的圆形按钮切换深色。选择记在浏览器的 `xwarp-theme` 里；没选过时跟随系统。深色规则写在文件里的 `html.dark`。
+颜色和圆角在 `src/styles/global.css`。`[data-style="runlog"]`、`cyber`、`pulsar` 各有一组变量。`--accent` 是 Xwarp 红。
 
 ## 预览和部署
 

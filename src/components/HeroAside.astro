@@ -1,0 +1,67 @@
+---
+interface Props {
+	style: 'runlog' | 'cyber' | 'pulsar';
+}
+
+const { style } = Astro.props;
+---
+
+{
+	style === 'runlog' && (
+		<aside class="run-log" aria-label="项目运行记录">
+			<div class="run-log-bar">
+				<span>xwarp.run</span>
+				<span class="run-live">live</span>
+			</div>
+			<ol>
+				<li>
+					<span>00</span>
+					<span>panel</span>
+					<span>公开使用</span>
+					<span class="run-ok">ready</span>
+				</li>
+				<li>
+					<span>01</span>
+					<span>commerce</span>
+					<span>使用中 · 持续开发</span>
+					<span class="run-ok">live</span>
+				</li>
+				<li>
+					<span>02</span>
+					<span>game</span>
+					<span>筹备中</span>
+					<span class="run-hold">hold</span>
+				</li>
+			</ol>
+			<p>一人调度。项目分开推进，状态按现在的进度写。</p>
+		</aside>
+	)
+}
+
+{
+	style === 'cyber' && (
+		<aside class="hud" aria-label="项目状态">
+			<img src="/brand/mark.webp" width="640" height="575" alt="" />
+			<ul>
+				<li><span>PANEL</span><b>LIVE</b></li>
+				<li><span>COMMERCE</span><b>LIVE</b></li>
+				<li><span>GAME</span><b>HOLD</b></li>
+			</ul>
+		</aside>
+	)
+}
+
+{
+	style === 'pulsar' && (
+		<aside class="term" aria-label="项目状态终端">
+			<div class="term-bar">
+				<span>status</span>
+				<span>xwarp</span>
+			</div>
+			<pre><code>{`$ xwarp status
+panel      live    公开使用
+commerce   live    使用中，持续开发
+game       hold    筹备中`}</code></pre>
+		</aside>
+	)
+}
