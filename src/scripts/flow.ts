@@ -70,13 +70,13 @@ void main() {
   float along = dot(rel, -dir);
   float side = dot(rel, n);
   float t = clamp(along / len, 0.0, 1.0);
-  float w = max(0.9, uWidth * mix(1.0, 0.34, t));
+  float w = max(0.45, uWidth * mix(1.0, 0.7, t));
   float core = exp(-(side * side) / (w * w));
-  float sheath = exp(-(side * side) / (w * w * 14.0)) * 0.5;
-  float body = (core + sheath) * smoothstep(1.04, 0.86, t);
-  float head = exp(-dot(rel, rel) / (max(uWidth, 1.05) * max(uWidth, 1.05) * 4.8)) * uSpark;
+  float sheath = exp(-(side * side) / (w * w * 8.0)) * 0.28;
+  float body = (core + sheath) * smoothstep(1.02, 0.94, t);
+  float head = exp(-dot(rel, rel) / (max(w, 0.45) * max(w, 0.45) * 2.4)) * uSpark;
   float amp = mix(uBright, uTailBright, t);
-  float I = body * amp + head * amp * 1.05;
+  float I = (body + head * 0.25) * amp;
   float shade = 1.0;
   for (int i = 0; i < 6; i++) {
     if (i >= uMaskN) break;
@@ -87,9 +87,8 @@ void main() {
     shade = min(shade, mix(1.0, 0.04, hit));
   }
   I *= shade;
-  vec3 hot = vec3(1.0, 0.86, 0.78);
-  vec3 red = vec3(1.0, 0.09, 0.025);
-  vec3 col = mix(red, hot, clamp(head * 1.5, 0.0, 1.0)) * I;
+  vec3 red = vec3(0.882, 0.024, 0.0);
+  vec3 col = red * I;
   float a = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
   o = vec4(min(col, vec3(a)), a);
 }`;
@@ -103,11 +102,9 @@ uniform float uTime;
 out vec4 o;
 void main() {
   float d = distance(vPx, uCore);
-  float pulse = 0.82 + 0.18 * sin(uTime * 1.15);
-  float halo = exp(-pow(d / (uRadius * 1.55), 2.0));
-  float tight = exp(-pow(d / (uRadius * 0.42), 2.0));
-  vec3 col = vec3(0.95, 0.08, 0.02) * halo * 0.7 * pulse
-    + vec3(1.0, 0.45, 0.24) * tight * 0.55 * pulse;
+  float pulse = 0.94 + 0.06 * sin(uTime * 0.7);
+  float halo = exp(-pow(d / (uRadius * 0.48), 2.0));
+  vec3 col = vec3(0.882, 0.024, 0.0) * halo * 0.1 * pulse;
   float a = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
   o = vec4(min(col, vec3(a)), a);
 }`;
@@ -165,8 +162,9 @@ void main() {
   vec2 px = vec2(vUv.x, 1.0 - vUv.y) * uRes;
   vec3 scene = texture(uScene, vUv).rgb;
   vec3 bloom = texture(uBloom, vUv).rgb;
-  vec3 col = scene + bloom * 1.8;
-  vec2 d = (px - uCore) / uRes;
+  float cd = distance(px, uCore);
+  float nearMark = 1.0 - smoothstep(36.0, 150.0, cd);
+  vec3 col = scene + bloom * mix(0.95, 0.16, nearMark);
   float fromTop = px.y / uRes.y;
   float belowNav = smoothstep(0.055, 0.12, fromTop);
   float titleBand = smoothstep(0.1, 0.16, fromTop) * (1.0 - smoothstep(0.28, 0.36, fromTop));
@@ -324,36 +322,30 @@ function corridor(kind: Kind, side: Side, jitter: number) {
 			const y = (sorted[i - 1].bottom + sorted[i].top) / 2;
 			return Math.abs(y - gapY) < 1 ? open : best;
 		}, 28) || 28;
-	gapY += Math.max(-gapOpen * 0.22, Math.min(gapOpen * 0.22, jitter));
-	const outer = side === 'left' ? Math.min(...sideMods.map((b) => b.left)) : Math.max(...sideMods.map((b) => b.right));
+	gapY += Math.max(-gapOpen * 0.4, Math.min(gapOpen * 0.4, jitter));
 	const topY = Math.min(...sideMods.map((b) => b.top));
 	const botY = Math.max(...sideMods.map((b) => b.bottom));
 	const w = window.innerWidth;
 	const h = window.innerHeight;
-	const marginX = side === 'left' ? Math.min(outer - 18, 42) : Math.max(outer + 18, w - 42);
-	const tx = side === 'left' ? box.left - 1 : box.right + 1;
+	const tx = side === 'left' ? box.left - 16 : box.right + 16;
 	const tip = { x: tx, y: gapY };
 	if (kind === 'gutter') {
 		const startX = side === 'left' ? -56 : w + 56;
 		return trace([{ x: startX, y: gapY }, tip]);
 	}
 	if (kind === 'top') {
-		const yAbove = Math.max(92, topY - 36);
-		const startX = side === 'left' ? -40 : w + 40;
+		const startX = side === 'left' ? -48 - Math.random() * 30 : w + 48 + Math.random() * 30;
+		const startY = 64 + Math.random() * Math.max(40, topY * 0.42);
 		return trace([
-			{ x: startX, y: -32 },
-			{ x: marginX, y: yAbove },
-			{ x: marginX, y: gapY },
-			tip,
+			{ x: startX, y: startY },
+			{ x: tx, y: box.top + box.height * (0.18 + Math.random() * 0.28) },
 		]);
 	}
-	const yBelow = Math.min(h - 16, botY + Math.max(36, (h - botY) * 0.45));
-	const startX = side === 'left' ? w * (0.05 + Math.random() * 0.22) : w * (0.73 + Math.random() * 0.22);
+	const startX = side === 'left' ? -36 - Math.random() * 24 : w + 36 + Math.random() * 24;
+	const startY = Math.min(h + 28, botY + 24 + Math.random() * Math.max(36, h - botY));
 	return trace([
-		{ x: startX, y: h + 32 },
-		{ x: marginX, y: yBelow },
-		{ x: marginX, y: gapY },
-		tip,
+		{ x: startX, y: startY },
+		{ x: tx, y: box.top + box.height * (0.62 + Math.random() * 0.24) },
 	]);
 }
 
@@ -382,13 +374,12 @@ function pushMeteor(
 }
 
 function launch(kind: Kind, side: Side, ageU: number) {
-	const built = corridor(kind, side, (Math.random() - 0.5) * 16);
+	const built = corridor(kind, side, (Math.random() - 0.5) * 22);
 	if (!built) return false;
-	const fast = Math.random() < 0.22;
-	const speed = (fast ? 420 : 240) * (0.88 + Math.random() * 0.26);
-	const len = (fast ? 170 : 260) * (0.82 + Math.random() * 0.42);
-	const width = (fast ? 1.05 : 1.25) + Math.random() * (fast ? 0.4 : 0.6);
-	const bright = (fast ? 1.28 : 1.08) + Math.random() * 0.28;
+	const speed = (118 + Math.random() * 70) * (0.9 + Math.random() * 0.18);
+	const len = built.total * (0.72 + Math.random() * 0.28);
+	const width = 0.58 + Math.random() * 0.46;
+	const bright = Math.random() < 0.35 ? 1.02 + Math.random() * 0.28 : 0.68 + Math.random() * 0.32;
 	return pushMeteor(built.pts, speed, len, width, bright, ageU, kind === 'gutter' ? 'gutter' : 'corner');
 }
 
@@ -413,21 +404,19 @@ function spawnFree(ageU: number) {
 		x = Math.random() < 0.5 ? Math.random() * w * 0.22 : w * 0.78 + Math.random() * w * 0.22;
 		y = h + pad;
 	}
-	const jitter = core.r * (0.04 + Math.random() * 0.22);
-	const ang = Math.random() * Math.PI * 2;
-	const tx = core.x + Math.cos(ang) * jitter;
-	const ty = core.y + Math.sin(ang) * jitter;
+	const ang = Math.atan2(y - core.y, x - core.x);
+	const tx = core.x + Math.cos(ang) * core.r * 0.78;
+	const ty = core.y + Math.sin(ang) * core.r * 0.62;
 	const dx = tx - x;
 	const dy = ty - y;
 	const dist = Math.hypot(dx, dy) || 1;
 	const nx = -dy / dist;
 	const ny = dx / dist;
-	const curve = (Math.random() - 0.5) * (mobile() ? 28 : 40);
-	const fast = Math.random() < 0.18;
-	const speed = (mobile() ? 220 : 280) * (fast ? 1.35 + Math.random() * 0.55 : 0.7 + Math.random() * 0.4);
-	const len = (mobile() ? 140 : 200) * (0.7 + Math.random() * (fast ? 0.4 : 0.7));
-	const width = 1.05 + Math.random() * (fast ? 0.45 : 0.8);
-	const bright = (fast ? 1.05 : 0.78) + Math.random() * 0.35;
+	const curve = (Math.random() - 0.5) * 14;
+	const speed = (mobile() ? 130 : 160) * (0.85 + Math.random() * 0.35);
+	const len = (mobile() ? 280 : 420) * (0.85 + Math.random() * 0.35);
+	const width = 0.55 + Math.random() * 0.42;
+	const bright = Math.random() < 0.35 ? 0.95 + Math.random() * 0.25 : 0.62 + Math.random() * 0.28;
 	return pushMeteor(
 		[
 			{ x, y },
@@ -452,23 +441,23 @@ function pickSide(): Side {
 
 function spawn(now: number) {
 	const desk = desktop();
-	const cap = desk ? 5 : 4;
-	if (meteors.length >= cap) return;
 	const hasLanes = !!document.querySelector('.constellation .mod');
+	const cap = desk ? (hasLanes ? 18 : 8) : 9;
+	if (meteors.length >= cap) return;
 	const gutters = meteors.filter((m) => m.lane === 'gutter').length;
-	const force = desk && hasLanes && gutters < 2;
+	const force = desk && hasLanes && gutters < 8;
 	if (!force && now < nextSpawn) return;
 	if (desk && hasLanes) {
 		const corners = meteors.filter((m) => m.lane === 'corner').length;
 		const roll = Math.random();
-		const kind: Kind = !force && corners < 1 && roll > 0.68 ? (roll > 0.84 ? 'top' : 'bottom') : 'gutter';
+		const kind: Kind = !force && corners < 6 && roll > 0.58 ? (roll > 0.78 ? 'bottom' : 'top') : 'gutter';
 		if (launch(kind, pickSide(), 0)) {
-			nextSpawn = now + 280 + Math.random() * 380;
+			nextSpawn = now + 90 + Math.random() * 160;
 			return;
 		}
 	}
 	spawnFree(0);
-	nextSpawn = now + (desk ? 420 : 460) + Math.random() * (desk ? 500 : 620);
+	nextSpawn = now + (desk ? 180 : 220) + Math.random() * (desk ? 220 : 280);
 }
 
 let maskCache: Box[] = [];
@@ -604,9 +593,9 @@ function frame(now: number) {
 				if (b - a < 0.8) continue;
 				const headT = (headDist - b) / Math.max(meteor.len, 1);
 				const tailT = (headDist - a) / Math.max(meteor.len, 1);
-				const headB = meteor.bright * fade * Math.exp(-headT * 0.7);
-				const tailB = meteor.bright * fade * Math.exp(-tailT * 0.7) * 0.7;
-				drawStreak(pointAt(meteor, b), pointAt(meteor, a), meteor.width, headB, tailB, headT < 0.05 ? 1 : 0, masks);
+				const headB = meteor.bright * fade * Math.exp(-headT * 0.28);
+				const tailB = meteor.bright * fade * Math.exp(-tailT * 0.28) * 0.86;
+				drawStreak(pointAt(meteor, b), pointAt(meteor, a), meteor.width, headB, tailB, 0, masks);
 			}
 		}
 	}
@@ -635,8 +624,8 @@ function frame(now: number) {
 
 function lifeFade(u: number) {
 	const enter = Math.sin(Math.min(1, u / 0.05) * Math.PI * 0.5);
-	const exit = Math.cos(Math.max(0, Math.min(1, (u - 0.93) / 0.07)) * Math.PI * 0.5);
-	return enter * exit;
+	const exit = Math.cos(Math.max(0, Math.min(1, (u - 0.8) / 0.2)) * Math.PI * 0.5);
+	return enter * (0.62 + 0.38 * exit);
 }
 
 function blit(
@@ -677,18 +666,25 @@ function boot() {
 	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	if (!reduced) {
 		const now = performance.now();
-		if (desktop()) {
+		if (desktop() && document.querySelector('.constellation .mod')) {
 			const seeds: { kind: Kind; side: Side; u: number }[] = [
-				{ kind: 'gutter', side: 'left', u: 0.22 },
-				{ kind: 'gutter', side: 'right', u: 0.58 },
-				{ kind: 'gutter', side: 'left', u: 0.74 },
-				{ kind: 'bottom', side: 'right', u: 0.36 },
+				{ kind: 'gutter', side: 'left', u: 0.18 },
+				{ kind: 'gutter', side: 'left', u: 0.42 },
+				{ kind: 'gutter', side: 'left', u: 0.66 },
+				{ kind: 'gutter', side: 'right', u: 0.24 },
+				{ kind: 'gutter', side: 'right', u: 0.5 },
+				{ kind: 'gutter', side: 'right', u: 0.74 },
+				{ kind: 'top', side: 'left', u: 0.36 },
+				{ kind: 'top', side: 'right', u: 0.52 },
+				{ kind: 'top', side: 'left', u: 0.68 },
+				{ kind: 'bottom', side: 'right', u: 0.4 },
+				{ kind: 'bottom', side: 'left', u: 0.58 },
 			];
 			for (const seed of seeds) launch(seed.kind, seed.side, seed.u);
 		} else {
-			for (let i = 0; i < 3; i += 1) spawnFree(0.18 + Math.random() * 0.4);
+			for (let i = 0; i < (mobile() ? 6 : 4); i += 1) spawnFree(0.15 + Math.random() * 0.55);
 		}
-		nextSpawn = now + (desktop() ? 260 : 320);
+		nextSpawn = now + 80;
 	}
 	if (reduced) frame(performance.now());
 	else requestAnimationFrame(frame);

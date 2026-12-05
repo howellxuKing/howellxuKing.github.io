@@ -139,7 +139,7 @@ body::after {
 .core { grid-area: core; justify-self: center; }
 .core img {
 	width: min(100%, 320px);
-	filter: drop-shadow(0 0 18px rgba(225, 6, 0, 0.75));
+	filter: drop-shadow(0 0 4px rgba(225, 6, 0, 0.14));
 }
 .mod-auto { grid-area: auto; }
 .mod-client { grid-area: client; }
