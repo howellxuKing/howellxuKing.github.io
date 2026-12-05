@@ -56,6 +56,10 @@ uniform vec2 uHead;
 uniform vec2 uTail;
 uniform float uWidth;
 uniform float uBright;
+uniform float uTailBright;
+uniform float uSpark;
+uniform vec4 uMask[6];
+uniform int uMaskN;
 out vec4 o;
 void main() {
   vec2 axis = uHead - uTail;
@@ -66,12 +70,23 @@ void main() {
   float along = dot(rel, -dir);
   float side = dot(rel, n);
   float t = clamp(along / len, 0.0, 1.0);
-  float w = max(0.7, uWidth * mix(1.0, 0.22, t));
+  float w = max(0.9, uWidth * mix(1.0, 0.34, t));
   float core = exp(-(side * side) / (w * w));
-  float sheath = exp(-(side * side) / (w * w * 22.0)) * 0.42;
-  float body = (core + sheath) * exp(-t * 1.45) * smoothstep(1.02, 0.88, t);
-  float head = exp(-dot(rel, rel) / (max(uWidth, 1.1) * max(uWidth, 1.1) * 9.0));
-  float I = (body + head * 1.7) * uBright;
+  float sheath = exp(-(side * side) / (w * w * 14.0)) * 0.5;
+  float body = (core + sheath) * smoothstep(1.04, 0.86, t);
+  float head = exp(-dot(rel, rel) / (max(uWidth, 1.05) * max(uWidth, 1.05) * 4.8)) * uSpark;
+  float amp = mix(uBright, uTailBright, t);
+  float I = body * amp + head * amp * 1.05;
+  float shade = 1.0;
+  for (int i = 0; i < 6; i++) {
+    if (i >= uMaskN) break;
+    vec2 c = (uMask[i].xy + uMask[i].zw) * 0.5;
+    vec2 e = max((uMask[i].zw - uMask[i].xy) * 0.5, vec2(1.0));
+    vec2 q = abs(vPx - c) / e;
+    float hit = 1.0 - smoothstep(0.72, 1.06, max(q.x, q.y));
+    shade = min(shade, mix(1.0, 0.04, hit));
+  }
+  I *= shade;
   vec3 hot = vec3(1.0, 0.86, 0.78);
   vec3 red = vec3(1.0, 0.09, 0.025);
   vec3 col = mix(red, hot, clamp(head * 1.5, 0.0, 1.0)) * I;
@@ -209,17 +224,20 @@ function resizeTargets(w: number, h: number) {
 	blurB = target(bw, bh);
 }
 
+type Pt = { x: number; y: number };
+type Box = { left: number; top: number; right: number; bottom: number };
+type Kind = 'gutter' | 'top' | 'bottom';
+type Side = 'left' | 'right';
 type Meteor = {
-	x: number;
-	y: number;
-	tx: number;
-	ty: number;
+	pts: Pt[];
+	lengths: number[];
+	total: number;
 	age: number;
 	life: number;
 	len: number;
 	width: number;
 	bright: number;
-	curve: number;
+	lane: 'gutter' | 'corner' | 'free';
 };
 
 const meteors: Meteor[] = [];
@@ -246,9 +264,135 @@ function readCore() {
 	};
 }
 
-function spawn(now: number) {
-	const cap = mobile() ? 4 : 8;
-	if (meteors.length >= cap || now < nextSpawn) return;
+function desktop() {
+	return window.innerWidth > 980;
+}
+
+function trace(pts: Pt[]) {
+	const lengths: number[] = [];
+	let total = 0;
+	for (let i = 1; i < pts.length; i += 1) {
+		const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+		lengths.push(d);
+		total += d;
+	}
+	return { pts, lengths, total };
+}
+
+function pointAt(meteor: Meteor, dist: number): Pt {
+	let d = Math.max(0, Math.min(meteor.total, dist));
+	for (let i = 0; i < meteor.lengths.length; i += 1) {
+		const seg = meteor.lengths[i];
+		if (d <= seg || i === meteor.lengths.length - 1) {
+			const t = seg === 0 ? 0 : d / seg;
+			const a = meteor.pts[i];
+			const b = meteor.pts[i + 1];
+			return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+		}
+		d -= seg;
+	}
+	return meteor.pts[meteor.pts.length - 1];
+}
+
+function corridor(kind: Kind, side: Side, jitter: number) {
+	if (!desktop()) return null;
+	const coreEl = document.querySelector<HTMLElement>('[data-core]');
+	if (!coreEl) return null;
+	const box = coreEl.getBoundingClientRect();
+	if (box.width < 20) return null;
+	const mods = [...document.querySelectorAll<HTMLElement>('.constellation .mod')].map((el) => el.getBoundingClientRect());
+	const sideMods = mods.filter((b) => (side === 'left' ? b.right < box.left + 4 : b.left > box.right - 4));
+	if (sideMods.length < 2) return null;
+	const sorted = [...sideMods].sort((a, b) => a.top - b.top);
+	const coreY = box.top + box.height / 2;
+	let gapY = (sorted[0].bottom + sorted[1].top) / 2;
+	let best = Infinity;
+	for (let i = 0; i < sorted.length - 1; i += 1) {
+		const open = sorted[i + 1].top - sorted[i].bottom;
+		if (open < 8) continue;
+		const y = (sorted[i].bottom + sorted[i + 1].top) / 2;
+		const dist = Math.abs(y - coreY);
+		if (dist < best) {
+			best = dist;
+			gapY = y;
+		}
+	}
+	const gapOpen =
+		sorted.reduce((best, _, i) => {
+			if (i === 0) return best;
+			const open = sorted[i].top - sorted[i - 1].bottom;
+			const y = (sorted[i - 1].bottom + sorted[i].top) / 2;
+			return Math.abs(y - gapY) < 1 ? open : best;
+		}, 28) || 28;
+	gapY += Math.max(-gapOpen * 0.22, Math.min(gapOpen * 0.22, jitter));
+	const outer = side === 'left' ? Math.min(...sideMods.map((b) => b.left)) : Math.max(...sideMods.map((b) => b.right));
+	const topY = Math.min(...sideMods.map((b) => b.top));
+	const botY = Math.max(...sideMods.map((b) => b.bottom));
+	const w = window.innerWidth;
+	const h = window.innerHeight;
+	const marginX = side === 'left' ? Math.min(outer - 18, 42) : Math.max(outer + 18, w - 42);
+	const tx = side === 'left' ? box.left - 1 : box.right + 1;
+	const tip = { x: tx, y: gapY };
+	if (kind === 'gutter') {
+		const startX = side === 'left' ? -56 : w + 56;
+		return trace([{ x: startX, y: gapY }, tip]);
+	}
+	if (kind === 'top') {
+		const yAbove = Math.max(92, topY - 36);
+		const startX = side === 'left' ? -40 : w + 40;
+		return trace([
+			{ x: startX, y: -32 },
+			{ x: marginX, y: yAbove },
+			{ x: marginX, y: gapY },
+			tip,
+		]);
+	}
+	const yBelow = Math.min(h - 16, botY + Math.max(36, (h - botY) * 0.45));
+	const startX = side === 'left' ? w * (0.05 + Math.random() * 0.22) : w * (0.73 + Math.random() * 0.22);
+	return trace([
+		{ x: startX, y: h + 32 },
+		{ x: marginX, y: yBelow },
+		{ x: marginX, y: gapY },
+		tip,
+	]);
+}
+
+function pushMeteor(
+	pts: Pt[],
+	speed: number,
+	len: number,
+	width: number,
+	bright: number,
+	ageU: number,
+	lane: Meteor['lane'],
+) {
+	const path = trace(pts);
+	if (path.total < 40) return false;
+	const life = path.total / speed;
+	meteors.push({
+		...path,
+		age: life * ageU,
+		life,
+		len,
+		width,
+		bright,
+		lane,
+	});
+	return true;
+}
+
+function launch(kind: Kind, side: Side, ageU: number) {
+	const built = corridor(kind, side, (Math.random() - 0.5) * 16);
+	if (!built) return false;
+	const fast = Math.random() < 0.22;
+	const speed = (fast ? 420 : 240) * (0.88 + Math.random() * 0.26);
+	const len = (fast ? 170 : 260) * (0.82 + Math.random() * 0.42);
+	const width = (fast ? 1.05 : 1.25) + Math.random() * (fast ? 0.4 : 0.6);
+	const bright = (fast ? 1.28 : 1.08) + Math.random() * 0.28;
+	return pushMeteor(built.pts, speed, len, width, bright, ageU, kind === 'gutter' ? 'gutter' : 'corner');
+}
+
+function spawnFree(ageU: number) {
 	const core = readCore();
 	const w = window.innerWidth;
 	const h = window.innerHeight;
@@ -273,28 +417,89 @@ function spawn(now: number) {
 	const ang = Math.random() * Math.PI * 2;
 	const tx = core.x + Math.cos(ang) * jitter;
 	const ty = core.y + Math.sin(ang) * jitter;
-	const dist = Math.hypot(tx - x, ty - y) || 1;
+	const dx = tx - x;
+	const dy = ty - y;
+	const dist = Math.hypot(dx, dy) || 1;
+	const nx = -dy / dist;
+	const ny = dx / dist;
+	const curve = (Math.random() - 0.5) * (mobile() ? 28 : 40);
 	const fast = Math.random() < 0.18;
-	const speed = (mobile() ? 210 : 260) * (fast ? 1.35 + Math.random() * 0.7 : 0.42 + Math.random() * 0.55);
-	const span = mobile() ? 90 : 150;
-	meteors.push({
-		x,
-		y,
-		tx,
-		ty,
-		age: 0,
-		life: dist / speed,
-		len: span * (0.55 + Math.random() * (fast ? 0.7 : 1.15)),
-		width: 0.85 + Math.random() * (fast ? 0.55 : 0.9),
-		bright: fast ? 0.85 + Math.random() * 0.35 : 0.38 + Math.random() * 0.4,
-		curve: (Math.random() - 0.5) * (mobile() ? 28 : 56),
-	});
-	const wait = (mobile() ? 900 : 520) + Math.random() * (mobile() ? 1400 : 1100);
-	nextSpawn = now + (Math.random() < 0.16 ? wait * 0.45 : wait);
+	const speed = (mobile() ? 220 : 280) * (fast ? 1.35 + Math.random() * 0.55 : 0.7 + Math.random() * 0.4);
+	const len = (mobile() ? 140 : 200) * (0.7 + Math.random() * (fast ? 0.4 : 0.7));
+	const width = 1.05 + Math.random() * (fast ? 0.45 : 0.8);
+	const bright = (fast ? 1.05 : 0.78) + Math.random() * 0.35;
+	return pushMeteor(
+		[
+			{ x, y },
+			{ x: (x + tx) / 2 + nx * curve, y: (y + ty) / 2 + ny * curve },
+			{ x: tx, y: ty },
+		],
+		speed,
+		len,
+		width,
+		bright,
+		ageU,
+		'free',
+	);
 }
 
-function drawStreak(head: { x: number; y: number }, tail: { x: number; y: number }, width: number, bright: number) {
-	const pad = Math.max(36, width * 16);
+function pickSide(): Side {
+	const left = meteors.filter((m) => m.lane !== 'free' && m.pts[0].x < window.innerWidth / 2).length;
+	const right = meteors.filter((m) => m.lane !== 'free' && m.pts[0].x >= window.innerWidth / 2).length;
+	if (left === right) return Math.random() < 0.5 ? 'left' : 'right';
+	return left < right ? 'left' : 'right';
+}
+
+function spawn(now: number) {
+	const desk = desktop();
+	const cap = desk ? 5 : 4;
+	if (meteors.length >= cap) return;
+	const hasLanes = !!document.querySelector('.constellation .mod');
+	const gutters = meteors.filter((m) => m.lane === 'gutter').length;
+	const force = desk && hasLanes && gutters < 2;
+	if (!force && now < nextSpawn) return;
+	if (desk && hasLanes) {
+		const corners = meteors.filter((m) => m.lane === 'corner').length;
+		const roll = Math.random();
+		const kind: Kind = !force && corners < 1 && roll > 0.68 ? (roll > 0.84 ? 'top' : 'bottom') : 'gutter';
+		if (launch(kind, pickSide(), 0)) {
+			nextSpawn = now + 280 + Math.random() * 380;
+			return;
+		}
+	}
+	spawnFree(0);
+	nextSpawn = now + (desk ? 420 : 460) + Math.random() * (desk ? 500 : 620);
+}
+
+let maskCache: Box[] = [];
+let maskAt = 0;
+function textMasks() {
+	const now = performance.now();
+	if (now - maskAt < 200 && maskCache.length) return maskCache;
+	maskAt = now;
+	maskCache = [
+		...document.querySelectorAll<HTMLElement>(
+			'.hero-copy, .topbar, .cta, .cta-ghost, .colophon, h1, h2, h3, p, li, .domain, .pill',
+		),
+	]
+		.map((el) => {
+			const b = el.getBoundingClientRect();
+			return { left: b.left - 8, top: b.top - 6, right: b.right + 8, bottom: b.bottom + 6 };
+		})
+		.filter((b) => b.right - b.left > 2 && b.bottom - b.top > 2);
+	return maskCache;
+}
+
+function drawStreak(
+	head: Pt,
+	tail: Pt,
+	width: number,
+	bright: number,
+	tailBright: number,
+	spark: number,
+	masks: Box[],
+) {
+	const pad = Math.max(40, width * 18);
 	const x0 = Math.min(head.x, tail.x) - pad;
 	const y0 = Math.min(head.y, tail.y) - pad;
 	const x1 = Math.max(head.x, tail.x) + pad;
@@ -304,7 +509,42 @@ function drawStreak(head: { x: number; y: number }, tail: { x: number; y: number
 	gl.uniform2f(gl.getUniformLocation(streakProg, 'uTail'), tail.x, tail.y);
 	gl.uniform1f(gl.getUniformLocation(streakProg, 'uWidth'), width);
 	gl.uniform1f(gl.getUniformLocation(streakProg, 'uBright'), bright);
+	gl.uniform1f(gl.getUniformLocation(streakProg, 'uTailBright'), tailBright);
+	gl.uniform1f(gl.getUniformLocation(streakProg, 'uSpark'), spark);
+	const near = masksNear(head, tail, masks);
+	const n = Math.min(6, near.length);
+	gl.uniform1i(gl.getUniformLocation(streakProg, 'uMaskN'), n);
+	for (let i = 0; i < 6; i += 1) {
+		const b = i < n ? near[i] : undefined;
+		gl.uniform4f(
+			gl.getUniformLocation(streakProg, `uMask[${i}]`),
+			b ? b.left : 0,
+			b ? b.top : 0,
+			b ? b.right : 0,
+			b ? b.bottom : 0,
+		);
+	}
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function masksNear(head: Pt, tail: Pt, all: Box[]) {
+	const pad = 28;
+	const left = Math.min(head.x, tail.x) - pad;
+	const right = Math.max(head.x, tail.x) + pad;
+	const top = Math.min(head.y, tail.y) - pad;
+	const bottom = Math.max(head.y, tail.y) + pad;
+	const hit = all.filter((b) => b.right > left && b.left < right && b.bottom > top && b.top < bottom);
+	if (hit.length <= 6) return hit;
+	const mx = (head.x + tail.x) / 2;
+	const my = (head.y + tail.y) / 2;
+	hit.sort((a, b) => {
+		const acx = (a.left + a.right) / 2 - mx;
+		const acy = (a.top + a.bottom) / 2 - my;
+		const bcx = (b.left + b.right) / 2 - mx;
+		const bcy = (b.top + b.bottom) / 2 - my;
+		return acx * acx + acy * acy - (bcx * bcx + bcy * bcy);
+	});
+	return hit.slice(0, 6);
 }
 
 function bind(fb: WebGLFramebuffer | null, w: number, h: number) {
@@ -345,38 +585,29 @@ function frame(now: number) {
 	gl.uniform1f(gl.getUniformLocation(glowProg, 'uTime'), now / 1000);
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-	const ui = reduced
-		? []
-		: [...document.querySelectorAll<HTMLElement>('.mod, .tile, .topbar, .hero-copy, .cta, .cta-ghost')].map(
-				(el) => el.getBoundingClientRect(),
-			);
 	if (!reduced) {
 		gl.useProgram(streakProg);
 		gl.uniform2f(gl.getUniformLocation(streakProg, 'uRes'), w, h);
+		const masks = textMasks();
 		for (const meteor of meteors) {
 			const u = meteor.age / meteor.life;
-			const ease = u * u * (3 - 2 * u);
-			const dx = meteor.tx - meteor.x;
-			const dy = meteor.ty - meteor.y;
-			const len = Math.hypot(dx, dy) || 1;
-			const nx = -dy / len;
-			const ny = dx / len;
-			const bow = Math.sin(Math.PI * ease) * meteor.curve;
-			const hx = meteor.x + dx * ease + nx * bow;
-			const hy = meteor.y + dy * ease + ny * bow;
-			const back = meteor.len / len;
-			const tx = hx - dx * back;
-			const ty = hy - dy * back;
-			const fade = smooth(u);
-			let cover = 1;
-			for (const t of [0, 0.4, 0.85]) {
-				const sx = hx + (tx - hx) * t;
-				const sy = hy + (ty - hy) * t;
-				if (ui.some((box) => sx >= box.left && sx <= box.right && sy >= box.top && sy <= box.bottom)) {
-					cover *= 0.28;
-				}
+			const fade = lifeFade(u);
+			const headDist = Math.min(meteor.total, u * meteor.total);
+			const tailDist = Math.max(0, headDist - meteor.len);
+			let acc = 0;
+			for (let i = 0; i < meteor.lengths.length; i += 1) {
+				const segStart = acc;
+				const segEnd = acc + meteor.lengths[i];
+				acc = segEnd;
+				const a = Math.max(tailDist, segStart);
+				const b = Math.min(headDist, segEnd);
+				if (b - a < 0.8) continue;
+				const headT = (headDist - b) / Math.max(meteor.len, 1);
+				const tailT = (headDist - a) / Math.max(meteor.len, 1);
+				const headB = meteor.bright * fade * Math.exp(-headT * 0.7);
+				const tailB = meteor.bright * fade * Math.exp(-tailT * 0.7) * 0.7;
+				drawStreak(pointAt(meteor, b), pointAt(meteor, a), meteor.width, headB, tailB, headT < 0.05 ? 1 : 0, masks);
 			}
-			drawStreak({ x: hx, y: hy }, { x: tx, y: ty }, meteor.width, meteor.bright * fade * cover);
 		}
 	}
 
@@ -402,9 +633,10 @@ function frame(now: number) {
 	if (!reduced && document.visibilityState === 'visible') requestAnimationFrame(frame);
 }
 
-function smooth(u: number) {
-	const enter = Math.sin(Math.min(1, u / 0.12) * Math.PI * 0.5);
-	return enter * (1 - u * u * u);
+function lifeFade(u: number) {
+	const enter = Math.sin(Math.min(1, u / 0.05) * Math.PI * 0.5);
+	const exit = Math.cos(Math.max(0, Math.min(1, (u - 0.93) / 0.07)) * Math.PI * 0.5);
+	return enter * exit;
 }
 
 function blit(
@@ -445,13 +677,18 @@ function boot() {
 	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	if (!reduced) {
 		const now = performance.now();
-		for (let i = 0; i < (mobile() ? 3 : 6); i += 1) {
-			nextSpawn = 0;
-			spawn(now);
-			const born = meteors[meteors.length - 1];
-			if (born) born.age = born.life * (0.35 + Math.random() * 0.4);
+		if (desktop()) {
+			const seeds: { kind: Kind; side: Side; u: number }[] = [
+				{ kind: 'gutter', side: 'left', u: 0.22 },
+				{ kind: 'gutter', side: 'right', u: 0.58 },
+				{ kind: 'gutter', side: 'left', u: 0.74 },
+				{ kind: 'bottom', side: 'right', u: 0.36 },
+			];
+			for (const seed of seeds) launch(seed.kind, seed.side, seed.u);
+		} else {
+			for (let i = 0; i < 3; i += 1) spawnFree(0.18 + Math.random() * 0.4);
 		}
-		nextSpawn = now + 600;
+		nextSpawn = now + (desktop() ? 260 : 320);
 	}
 	if (reduced) frame(performance.now());
 	else requestAnimationFrame(frame);
