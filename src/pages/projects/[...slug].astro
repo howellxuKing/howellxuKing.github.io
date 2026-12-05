@@ -1,0 +1,23 @@
+---
+import Auto from '../auto.astro';
+import Client from '../client.astro';
+import Game from '../game.astro';
+
+const views = {
+	'ecommerce-terminal': Auto,
+	'xwarp-panel': Client,
+	'xwarp-game': Game,
+} as const;
+
+export function getStaticPaths() {
+	return ['ecommerce-terminal', 'xwarp-panel', 'xwarp-game'].map((slug) => ({
+		params: { slug },
+		props: { slug },
+	}));
+}
+
+const { slug } = Astro.props;
+const View = views[slug as keyof typeof views];
+---
+
+<View />
