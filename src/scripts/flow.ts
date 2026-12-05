@@ -345,6 +345,11 @@ function frame(now: number) {
 	gl.uniform1f(gl.getUniformLocation(glowProg, 'uTime'), now / 1000);
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
+	const ui = reduced
+		? []
+		: [...document.querySelectorAll<HTMLElement>('.mod, .tile, .topbar, .hero-copy, .cta, .cta-ghost')].map(
+				(el) => el.getBoundingClientRect(),
+			);
 	if (!reduced) {
 		gl.useProgram(streakProg);
 		gl.uniform2f(gl.getUniformLocation(streakProg, 'uRes'), w, h);
@@ -363,7 +368,15 @@ function frame(now: number) {
 			const tx = hx - dx * back;
 			const ty = hy - dy * back;
 			const fade = smooth(u);
-			drawStreak({ x: hx, y: hy }, { x: tx, y: ty }, meteor.width, meteor.bright * fade);
+			let cover = 1;
+			for (const t of [0, 0.4, 0.85]) {
+				const sx = hx + (tx - hx) * t;
+				const sy = hy + (ty - hy) * t;
+				if (ui.some((box) => sx >= box.left && sx <= box.right && sy >= box.top && sy <= box.bottom)) {
+					cover *= 0.28;
+				}
+			}
+			drawStreak({ x: hx, y: hy }, { x: tx, y: ty }, meteor.width, meteor.bright * fade * cover);
 		}
 	}
 
