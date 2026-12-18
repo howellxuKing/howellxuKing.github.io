@@ -78,8 +78,106 @@ chmod 600 /etc/xwarp/server.key
 chmod 644 /etc/xwarp/server.crt
 echo -e "${GREEN}✓ 自签名证书生成完毕 (有效期 100 年)${RESET}"
 
-# 6. 生成高强度密码与端口
-LISTEN_PORT=3443
+# Fresh installs pick an unused UDP port in this inclusive range.
+# An existing /etc/xwarp/config.yaml keeps its listen port.
+LISTEN_PORT_MIN=20000
+LISTEN_PORT_MAX=30000
+LISTEN_PORT_TRIES=30
+
+# Return 0 when something is already bound to this local UDP port.
+# The optional directory argument reads udp/udp6 tables; the default is /proc/net.
+udp_port_in_use() {
+    local port="$1"
+    local proc_dir="${2:-/proc/net}"
+    local hex f saw_proc=0
+    printf -v hex '%04X' "$port"
+    for f in "$proc_dir/udp" "$proc_dir/udp6"; do
+        [[ -r "$f" ]] || continue
+        saw_proc=1
+        if grep -qiE "^[[:space:]]*[0-9]+:[[:space:]]+[0-9A-Fa-f]+:${hex}[[:space:]]" "$f"; then
+            return 0
+        fi
+    done
+    if (( saw_proc == 0 )) && command -v ss &>/dev/null; then
+        if ss -H -uln "sport = :${port}" 2>/dev/null | grep -q .; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+# Print the listen port from a Hysteria config, or return 1 if it is unusable.
+existing_listen_port() {
+    local cfg="$1"
+    local line port
+    line=$(grep -m 1 -E '^[[:space:]]*listen:' "$cfg" || true)
+    line="${line%%#*}"
+    line="${line//$'\r'/}"
+    if [[ "$line" =~ :([1-9][0-9]*)[^0-9]*$ ]]; then
+        port="${BASH_REMATCH[1]}"
+    else
+        return 1
+    fi
+    if (( port < 1 || port > 65535 )); then
+        return 1
+    fi
+    printf '%s\n' "$port"
+}
+
+# Print a free UDP port in LISTEN_PORT_MIN..LISTEN_PORT_MAX, or return 1.
+pick_random_listen_port() {
+    local proc_dir="${1:-/proc/net}"
+    local min="$LISTEN_PORT_MIN"
+    local max="$LISTEN_PORT_MAX"
+    local tries="$LISTEN_PORT_TRIES"
+    local span=$((max - min + 1))
+    local try n candidate
+    for (( try = 1; try <= tries; try++ )); do
+        if n=$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d '[:space:]') && [[ "$n" =~ ^[0-9]+$ ]]; then
+            candidate=$(( min + (10#$n % span) ))
+        else
+            candidate=$(( min + (RANDOM % span) ))
+        fi
+        if ! udp_port_in_use "$candidate" "$proc_dir"; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Set LISTEN_PORT and print one status line.
+# Existing configs are kept as-is, including ports outside the random range,
+# so an already deployed server keeps listening on the port it was given.
+choose_listen_port() {
+    local cfg="$1"
+    local proc_dir="${2:-/proc/net}"
+    local port=""
+    if [[ -f "$cfg" ]]; then
+        if [[ ! -r "$cfg" ]]; then
+            echo -e "${RED}[错误] 无法读取已有配置 ${cfg}。脚本已停止，原配置未改。${RESET}"
+            return 1
+        fi
+        if ! port=$(existing_listen_port "$cfg"); then
+            echo -e "${RED}[错误] 已存在 ${cfg}，但没有读到 1-65535 的 listen 端口。脚本已停止，原配置未改。${RESET}"
+            return 1
+        fi
+        LISTEN_PORT="$port"
+        echo -e "${GREEN}✓ 检测到已有 XWarp AI 专线，沿用监听端口: ${LISTEN_PORT} (UDP)${RESET}"
+        return 0
+    fi
+    if ! port=$(pick_random_listen_port "$proc_dir"); then
+        echo -e "${RED}[错误] 在 ${LISTEN_PORT_MIN}-${LISTEN_PORT_MAX} 内尝试 ${LISTEN_PORT_TRIES} 次后仍没有空闲 UDP 端口。${RESET}"
+        return 1
+    fi
+    LISTEN_PORT="$port"
+    echo -e "${GREEN}✓ 已随机选择空闲 UDP 端口: ${LISTEN_PORT}${RESET}"
+    return 0
+}
+
+# 6. 选择监听端口，并生成高强度密码
+# 本机已有配置时沿用 listen 端口；全新安装随机使用 20000-30000 的空闲 UDP 端口。
+choose_listen_port "/etc/xwarp/config.yaml" || exit 1
 AUTH_PASS=$(openssl rand -base64 16 | tr -dc 'a-zA-Z0-9' | head -c 16)
 OBFS_PASS=$(openssl rand -base64 16 | tr -dc 'a-zA-Z0-9' | head -c 16)
 
